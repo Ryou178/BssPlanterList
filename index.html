@@ -389,6 +389,21 @@
         </div>
       </div>
 
+      <!-- Nectar Filter Checklist Bar -->
+      <div class="rounded-xl bg-hive-bg/70 border border-hive-border/80 px-4 py-3 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Nectar Filter (Recommended Fields)</span>
+          <div class="flex items-center gap-2 text-xs">
+            <button id="select-all-nectars" type="button" class="text-amber-400 hover:text-amber-300 font-medium cursor-pointer">All</button>
+            <span class="text-slate-600">•</span>
+            <button id="deselect-all-nectars" type="button" class="text-slate-400 hover:text-slate-200 font-medium cursor-pointer">Clear</button>
+          </div>
+        </div>
+        <div id="nectar-filter-bar" class="flex flex-wrap gap-2">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
       <!-- Compact Degraded Fields Map Bar -->
       <div id="degraded-fields-bar" class="rounded-xl bg-hive-bg/70 border border-hive-border/80 px-4 py-3 flex flex-wrap items-center gap-2 text-xs">
         <!-- Populated dynamically -->
@@ -528,7 +543,34 @@
       'Pine Tree Forest', 'Rose Field', 'Mountain Top Field', 'Coconut Field', 'Pepper Patch'
     ];
 
-    // All 14 Planters with natural growth hours, signature colors, and fast-growth fields
+    const NECTARS = [
+      { id: 'motivating', name: 'Motivating', color: '#c084fc' },
+      { id: 'comforting', name: 'Comforting', color: '#60a5fa' },
+      { id: 'satisfying', name: 'Satisfying', color: '#f472b6' },
+      { id: 'refreshing', name: 'Refreshing', color: '#34d399' },
+      { id: 'invigorating', name: 'Invigorating', color: '#f87171' }
+    ];
+
+    const FIELD_NECTAR = {
+      'Sunflower Field': 'satisfying',
+      'Pineapple Patch': 'satisfying',
+      'Pumpkin Patch': 'satisfying',
+      'Blue Flower Field': 'refreshing',
+      'Strawberry Field': 'refreshing',
+      'Coconut Field': 'refreshing',
+      'Clover Field': 'invigorating',
+      'Cactus Field': 'invigorating',
+      'Mountain Top Field': 'invigorating',
+      'Pepper Patch': 'invigorating',
+      'Mushroom Field': 'motivating',
+      'Spider Field': 'motivating',
+      'Stump Field': 'motivating',
+      'Rose Field': 'motivating',
+      'Dandelion Field': 'comforting',
+      'Bamboo Field': 'comforting',
+      'Pine Tree Forest': 'comforting'
+    };
+
     const USAGE_PLANTERS = [
       { id: 'plastic', name: 'Plastic Planter', color: '#FACC15', growthHours: 2, speedBonus: null, fastFields: [] },
       { id: 'candy', name: 'Candy Planter', color: '#F472B6', growthHours: 4, speedBonus: '+25%', fastFields: ['Strawberry Field', 'Pineapple Patch', 'Coconut Field'] },
@@ -597,12 +639,13 @@
      */
     function getDefaultState() {
       return {
-        records: {}, // { [itemId]: { collectedAt: number | null, customDays?: number } }
+        records: {},
         ownedPlanters: PLANTERS.map(p => p.id),
-        viewMode: 'drop', // 'drop' | 'planter'
-        statusFilter: 'all', // 'all' | 'ready' | 'cooldown'
+        viewMode: 'drop',
+        statusFilter: 'all',
         turpentine: { count: 0, lastFound: null },
-        usageTimers: [] // [{ id, planterId, field, startedAt, endsAt, totalMs }]
+        usageTimers: [],
+        enabledNectars: NECTARS.map(n => n.id)
       };
     }
 
@@ -622,7 +665,8 @@
           records: parsed.records || {},
           ownedPlanters: Array.isArray(parsed.ownedPlanters) ? parsed.ownedPlanters : PLANTERS.map(p => p.id),
           turpentine: parsed.turpentine || { count: 0, lastFound: null },
-          usageTimers: Array.isArray(parsed.usageTimers) ? parsed.usageTimers : []
+          usageTimers: Array.isArray(parsed.usageTimers) ? parsed.usageTimers : [],
+          enabledNectars: Array.isArray(parsed.enabledNectars) ? parsed.enabledNectars : NECTARS.map(n => n.id)
         };
       } catch (e) {
         console.error('Failed to load state:', e);
@@ -1075,6 +1119,34 @@
       return USAGE_PLANTERS.find(p => p.id === id) || USAGE_PLANTERS[0];
     }
 
+    function getNectarColorForField(field) {
+      const nectarId = FIELD_NECTAR[field];
+      const nectar = NECTARS.find(n => n.id === nectarId);
+      return nectar ? nectar.color : '#94a3b8';
+    }
+
+    function renderNectarFilterBar() {
+      const bar = document.getElementById('nectar-filter-bar');
+      if (!bar) return;
+      const enabled = state.enabledNectars || [];
+      bar.innerHTML = NECTARS.map(n => {
+        const active = enabled.includes(n.id);
+        return `
+          <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer select-none ${
+            active
+              ? 'bg-hive-card text-white border-amber-400/50 shadow-sm'
+              : 'bg-hive-bg/60 text-slate-500 border-hive-border/60 hover:text-slate-300'
+          }">
+            <input type="checkbox" data-nectar-toggle="${n.id}" ${active ? 'checked' : ''}
+              class="w-3.5 h-3.5 rounded border-slate-600 bg-hive-bg cursor-pointer shrink-0"
+              style="accent-color: ${n.color};" />
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${n.color}; opacity: ${active ? 1 : 0.35}"></span>
+            <span>${n.name}</span>
+          </label>
+        `;
+      }).join('');
+    }
+
     function getActiveDegradedFieldsMap(now = Date.now()) {
       const map = {};
       (state.usageTimers || []).forEach(t => {
@@ -1142,12 +1214,14 @@
     }
 
     function renderUsageSection() {
+      renderNectarFilterBar();
       const bar = document.getElementById('degraded-fields-bar');
       const container = document.getElementById('usage-cards-container');
       if (!bar || !container) return;
 
       const now = Date.now();
       const degradedMap = getActiveDegradedFieldsMap(now);
+      const enabledNectars = state.enabledNectars || [];
       const degradedEntries = Object.entries(degradedMap).sort((a, b) => a[1] - b[1]);
 
       // Render Degraded Fields Map Bar
@@ -1201,42 +1275,82 @@
         // Recommended Next Field(s) logic
         let recHTML = '';
         if (planter.fastFields.length === 0) {
-          const clearCount = ALL_FIELDS.length - Object.keys(degradedMap).length;
-          recHTML = `
-            <div class="text-xs text-slate-300">
-              <span class="text-slate-400">Any Clear Field</span>
-              <span class="ml-1.5 px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[11px] font-semibold">${clearCount}/17 clear</span>
-            </div>
-          `;
-        } else {
-          const availableFast = planter.fastFields.filter(f => !degradedMap[f]);
-          if (availableFast.length > 0) {
+          const nectarMatchedAll = ALL_FIELDS.filter(f => enabledNectars.includes(FIELD_NECTAR[f]));
+          if (nectarMatchedAll.length === 0) {
+            recHTML = `<div class="text-xs text-slate-400">No fields match checked nectars</div>`;
+          } else if (enabledNectars.length === NECTARS.length) {
+            const clearCount = ALL_FIELDS.length - Object.keys(degradedMap).length;
             recHTML = `
-              <div class="flex flex-wrap gap-1.5">
-                ${availableFast.map(f => `
-                  <button type="button" data-quick-rotate-planter="${planter.id}" data-quick-rotate-field="${f}"
-                    title="Click to log ${planter.name} in ${f}"
-                    class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 text-xs font-semibold transition cursor-pointer">
-                    ${f.replace(' Field', '').replace(' Patch', '').replace(' Forest', '')}
-                  </button>
-                `).join('')}
+              <div class="text-xs text-slate-300">
+                <span class="text-slate-400">Any Clear Field</span>
+                <span class="ml-1.5 px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[11px] font-semibold">${clearCount}/17 clear</span>
               </div>
             `;
           } else {
-            // All fast fields are degraded — find soonest clear
-            let soonestField = planter.fastFields[0];
-            let soonestEnds = degradedMap[soonestField] || now;
-            planter.fastFields.forEach(f => {
-              if (degradedMap[f] && degradedMap[f] < soonestEnds) {
-                soonestField = f;
-                soonestEnds = degradedMap[f];
-              }
-            });
-            recHTML = `
-              <div class="text-xs text-amber-300 font-medium">
-                All fast fields degraded — soonest clear: <strong class="text-white">${soonestField}</strong> in <span class="font-mono">${formatDegradationCountdown(soonestEnds - now)}</span>
-              </div>
-            `;
+            const availableAll = nectarMatchedAll.filter(f => !degradedMap[f]);
+            if (availableAll.length > 0) {
+              recHTML = `
+                <div class="flex flex-wrap gap-1.5">
+                  ${availableAll.map(f => `
+                    <button type="button" data-quick-rotate-planter="${planter.id}" data-quick-rotate-field="${f}"
+                      title="Click to log ${planter.name} in ${f}"
+                      class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 text-xs font-semibold transition cursor-pointer">
+                      <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${getNectarColorForField(f)}"></span>
+                      ${f.replace(' Field', '').replace(' Patch', '').replace(' Forest', '')}
+                    </button>
+                  `).join('')}
+                </div>
+              `;
+            } else {
+              let soonestField = nectarMatchedAll[0];
+              let soonestEnds = degradedMap[soonestField] || now;
+              nectarMatchedAll.forEach(f => {
+                if (degradedMap[f] && degradedMap[f] < soonestEnds) {
+                  soonestField = f;
+                  soonestEnds = degradedMap[f];
+                }
+              });
+              recHTML = `
+                <div class="text-xs text-amber-300 font-medium">
+                  All matching fields degraded — soonest clear: <strong class="text-white">${soonestField}</strong> in <span class="font-mono">${formatDegradationCountdown(soonestEnds - now)}</span>
+                </div>
+              `;
+            }
+          }
+        } else {
+          const nectarMatchedFast = planter.fastFields.filter(f => enabledNectars.includes(FIELD_NECTAR[f]));
+          if (nectarMatchedFast.length === 0) {
+            recHTML = `<div class="text-xs text-slate-400">No fast fields match checked nectars</div>`;
+          } else {
+            const availableFast = nectarMatchedFast.filter(f => !degradedMap[f]);
+            if (availableFast.length > 0) {
+              recHTML = `
+                <div class="flex flex-wrap gap-1.5">
+                  ${availableFast.map(f => `
+                    <button type="button" data-quick-rotate-planter="${planter.id}" data-quick-rotate-field="${f}"
+                      title="Click to log ${planter.name} in ${f}"
+                      class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 text-xs font-semibold transition cursor-pointer">
+                      <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${getNectarColorForField(f)}"></span>
+                      ${f.replace(' Field', '').replace(' Patch', '').replace(' Forest', '')}
+                    </button>
+                  `).join('')}
+                </div>
+              `;
+            } else {
+              let soonestField = nectarMatchedFast[0];
+              let soonestEnds = degradedMap[soonestField] || now;
+              nectarMatchedFast.forEach(f => {
+                if (degradedMap[f] && degradedMap[f] < soonestEnds) {
+                  soonestField = f;
+                  soonestEnds = degradedMap[f];
+                }
+              });
+              recHTML = `
+                <div class="text-xs text-amber-300 font-medium">
+                  All matching fast fields degraded — soonest clear: <strong class="text-white">${soonestField}</strong> in <span class="font-mono">${formatDegradationCountdown(soonestEnds - now)}</span>
+                </div>
+              `;
+            }
           }
         }
 
@@ -1603,7 +1717,8 @@
           records: parsed.records || {},
           ownedPlanters: Array.isArray(parsed.ownedPlanters) ? parsed.ownedPlanters : PLANTERS.map(p => p.id),
           turpentine: parsed.turpentine || { count: 0, lastFound: null },
-          usageTimers: Array.isArray(parsed.usageTimers) ? parsed.usageTimers : []
+          usageTimers: Array.isArray(parsed.usageTimers) ? parsed.usageTimers : [],
+          enabledNectars: Array.isArray(parsed.enabledNectars) ? parsed.enabledNectars : NECTARS.map(n => n.id)
         };
         saveState();
         backupModal.classList.add('hidden');
@@ -1623,6 +1738,31 @@
 
     document.getElementById('btn-cancel-add-usage').addEventListener('click', () => {
       addUsagePanel.classList.add('hidden');
+    });
+
+    document.getElementById('nectar-filter-bar').addEventListener('change', (e) => {
+      const cb = e.target.closest('input[data-nectar-toggle]');
+      if (!cb) return;
+      const id = cb.dataset.nectarToggle;
+      if (cb.checked) {
+        if (!state.enabledNectars.includes(id)) state.enabledNectars.push(id);
+      } else {
+        state.enabledNectars = state.enabledNectars.filter(n => n !== id);
+      }
+      saveState();
+      renderUsageSection();
+    });
+
+    document.getElementById('select-all-nectars').addEventListener('click', () => {
+      state.enabledNectars = NECTARS.map(n => n.id);
+      saveState();
+      renderUsageSection();
+    });
+
+    document.getElementById('deselect-all-nectars').addEventListener('click', () => {
+      state.enabledNectars = [];
+      saveState();
+      renderUsageSection();
     });
 
     document.getElementById('usage-planter-select').addEventListener('change', updateUsageMathPreview);
