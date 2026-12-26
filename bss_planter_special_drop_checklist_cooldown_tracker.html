@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BSS Planter Special Drop Checklist & Cooldown Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            hive: {
+              bg: '#0f1117',
+              surface: '#171a23',
+              card: '#1d212d',
+              border: '#2c3244',
+              honey: '#f5b82e',
+              amber: '#f59e0b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #0f1117;
+      color: #f1f5f9;
+      background-image: radial-gradient(circle at 20% 0%, rgba(245, 184, 46, 0.06) 0%, transparent 45%),
+                        radial-gradient(circle at 80% 10%, rgba(74, 222, 128, 0.05) 0%, transparent 40%),
+                        url("data:image/svg+xml,%3Csvg width='56' height='100' viewBox='0 0 56 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M28 66L0 50L0 16L28 0L56 16L56 50L28 66L28 100' fill='none' stroke='%23ffffff' stroke-opacity='0.025' stroke-width='1'/%3E%3Cpath d='M28 0L28 34L0 50L0 84L28 100L56 84L56 50L28 34' fill='none' stroke='%23ffffff' stroke-opacity='0.025' stroke-width='1'/%3E%3C/svg%3E");
+    }
+
+    /* Glowing ready state animation */
+    @keyframes readyPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.25), inset 0 0 12px rgba(74, 222, 128, 0.06);
+        border-color: rgba(74, 222, 128, 0.65);
+      }
+      50% {
+        box-shadow: 0 0 16px 2px rgba(74, 222, 128, 0.35), inset 0 0 18px rgba(74, 222, 128, 0.12);
+        border-color: rgba(74, 222, 128, 0.95);
+      }
+    }
+    .card-ready-expired {
+      animation: readyPulse 2.6s ease-in-out infinite;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f1117;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2c3244;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3f475e;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-amber-400/30 selection:text-amber-200">
+
+  <!-- Main App Container -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- Header -->
+    <header class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-4 border-b border-hive-border/80">
+      <div class="flex items-start sm:items-center gap-3.5">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400/20 to-emerald-400/20 border border-amber-400/40 flex items-center justify-center shrink-0 shadow-lg shadow-amber-500/10">
+          <!-- Honeycomb / Planter SVG Icon -->
+          <svg class="w-7 h-7 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L19 6V14L12 18L5 14V6L12 2Z" fill="currentColor" fill-opacity="0.15"/>
+            <path d="M12 18V22"/>
+            <path d="M8 22H16"/>
+            <path d="M12 7V13"/>
+            <path d="M9 10H15"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+              BSS Planter Special Drop Tracker
+            </h1>
+            <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+              V17 Guide
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+            Cooldown checklist based on <span class="text-slate-200 font-medium">David M#2727</span>'s "Wax from Planters" guide. Auto-saves locally.
+          </p>
+        </div>
+      </div>
+
+      <!-- Header Actions -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-export-import" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium rounded-xl bg-hive-card hover:bg-slate-800 text-slate-200 border border-hive-border transition cursor-pointer">
+          <svg class="w-4 h-4 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          Backup / Restore
+        </button>
+        <button id="btn-reset-all" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 transition cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+          </svg>
+          Reset All
+        </button>
+      </div>
+    </header>
+
+    <!-- Top Dashboard Stats -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+      <!-- Ready to Collect -->
+      <div class="rounded-2xl bg-hive-surface border border-hive-border p-4 flex items-center justify-between shadow-sm">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Ready to Collect</p>
+          <p id="stat-ready-count" class="text-2xl sm:text-3xl font-extrabold text-emerald-400 mt-1">0</p>
+          <p class="text-xs text-slate-500 mt-0.5">Owned planters available now</p>
+        </div>
+        <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- On Cooldown -->
+      <div class="rounded-2xl bg-hive-surface border border-hive-border p-4 flex items-center justify-between shadow-sm">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">On Cooldown</p>
+          <p id="stat-cooldown-count" class="text-2xl sm:text-3xl font-extrabold text-amber-400 mt-1">0</p>
+          <p class="text-xs text-slate-500 mt-0.5">Active timers ticking</p>
+        </div>
+        <div class="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Next Upcoming Drop -->
+      <div class="rounded-2xl bg-hive-surface border border-hive-border p-4 flex items-center justify-between shadow-sm">
+        <div class="min-w-0 pr-2">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Next Upcoming Drop</p>
+          <p id="stat-next-label" class="text-sm sm:text-base font-bold text-white mt-1 truncate">No active cooldowns</p>
+          <p id="stat-next-timer" class="text-xs font-mono text-sky-400 mt-0.5">Check off a planter to track</p>
+        </div>
+        <div class="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400 shrink-0">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- Controls: View Mode, Status Filter, Search & Owned Planters -->
+    <section class="rounded-2xl bg-hive-surface border border-hive-border p-4 space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <!-- Group By Toggle -->
+        <div class="inline-flex p-1 rounded-xl bg-hive-bg border border-hive-border self-start">
+          <button id="view-by-drop" type="button" class="px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition cursor-pointer">
+            Group by Drop Type
+          </button>
+          <button id="view-by-planter" type="button" class="px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition cursor-pointer">
+            Group by Planter
+          </button>
+        </div>
+
+        <!-- Status Filter + Search -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 md:justify-end">
+          <div class="inline-flex p-1 rounded-xl bg-hive-bg border border-hive-border self-start sm:self-auto">
+            <button data-status="all" class="status-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition cursor-pointer">All</button>
+            <button data-status="ready" class="status-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition cursor-pointer">Ready Now</button>
+            <button data-status="cooldown" class="status-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition cursor-pointer">On Cooldown</button>
+          </div>
+
+          <div class="relative flex-1 sm:max-w-xs">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input id="search-input" type="text" placeholder="Search field, planter, or drop..."
+              class="w-full pl-9 pr-8 py-2 text-xs sm:text-sm rounded-xl bg-hive-bg border border-hive-border text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-400/70 transition" />
+            <button id="clear-search" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer" aria-label="Clear search">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Owned Planters Filter Bar -->
+      <div class="pt-3 border-t border-hive-border/70">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Owned Planters Filter</span>
+          <div class="flex items-center gap-2 text-xs">
+            <button id="select-all-planters" type="button" class="text-amber-400 hover:text-amber-300 font-medium cursor-pointer">Select All</button>
+            <span class="text-slate-600">•</span>
+            <button id="deselect-all-planters" type="button" class="text-slate-400 hover:text-slate-200 font-medium cursor-pointer">Clear All</button>
+          </div>
+        </div>
+        <div id="planter-filter-bar" class="flex flex-wrap gap-2">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Checklist Container -->
+    <main id="checklist-container" class="space-y-8">
+      <!-- Populated dynamically -->
+    </main>
+
+    <!-- Turpentine Drops Compact Card -->
+    <section id="turpentine-section" class="rounded-2xl bg-gradient-to-br from-purple-950/35 via-hive-surface to-amber-950/25 border border-purple-500/35 p-5 shadow-lg">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex items-start gap-3.5">
+          <!-- Turpentine SVG Icon -->
+          <div class="w-12 h-12 rounded-2xl bg-purple-500/20 border border-purple-400/40 flex items-center justify-center shrink-0">
+            <svg class="w-7 h-7 text-purple-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 2h4"/><path d="M10 2v4l-4 7.5A4 4 0 0 0 9.5 19.5h5a4 4 0 0 0 3.5-6L14 6V2"/>
+              <path d="M7.5 14h9" stroke="#f59e0b" stroke-width="2"/>
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="text-lg font-bold text-white">Turpentine Drops</h2>
+              <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-purple-500/20 text-purple-200 border border-purple-400/30">EXTREMELY RARE</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1">
+              All Planters <span class="text-slate-400">(except Paper)</span> can drop a Turpentine. Best odds:
+              <span class="text-amber-300 font-semibold">Planter of Plenty (Rare)</span> &amp;
+              <span class="text-emerald-200 font-semibold">Petal Planter (Still Very Rare)</span>.
+            </p>
+            <p id="turpentine-last-found" class="text-xs text-purple-300/90 mt-1.5 font-medium">No Turpentine drops logged yet.</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3 self-start md:self-center">
+          <div class="px-4 py-2 rounded-xl bg-hive-bg/80 border border-purple-500/30 text-center min-w-[84px]">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Found</div>
+            <div id="turpentine-count" class="text-xl font-extrabold text-purple-300">0</div>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <button id="btn-log-turpentine" type="button" class="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs sm:text-sm font-semibold shadow-md shadow-purple-900/40 transition cursor-pointer">
+              + Log Turpentine
+            </button>
+            <button id="btn-undo-turpentine" type="button" class="px-3 py-2.5 rounded-xl bg-hive-card hover:bg-slate-800 text-slate-300 border border-hive-border text-xs font-medium transition cursor-pointer" title="Decrease count by 1">
+              -1
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Collapsible Guide Notes & Key -->
+    <section class="rounded-2xl bg-hive-surface border border-hive-border overflow-hidden">
+      <button id="toggle-notes" type="button" class="w-full px-5 py-4 flex items-center justify-between text-left hover:bg-hive-card/50 transition cursor-pointer">
+        <div class="flex items-center gap-2.5">
+          <svg class="w-5 h-5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+          </svg>
+          <span class="font-bold text-sm sm:text-base text-white">Guide Notes &amp; Key (David M#2727 — V17)</span>
+        </div>
+        <svg id="notes-chevron" class="w-5 h-5 text-slate-400 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </button>
+
+      <div id="notes-content" class="hidden px-5 pb-5 pt-1 border-t border-hive-border/70 text-xs sm:text-sm text-slate-300 space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3">
+          <div class="space-y-2">
+            <h3 class="font-bold text-amber-300 uppercase text-xs tracking-wider">Key &amp; Badges</h3>
+            <ul class="space-y-1.5 text-slate-300">
+              <li class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Confirmed 36d CD</span> Verified 36-day cooldown in the guide.</li>
+              <li class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-teal-500/15 text-teal-300 border border-teal-500/30">Likely Chance (36d)</span> Pesticide &amp; Red Clay multi-field cooldown drops.</li>
+              <li class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">No Cooldown (Guide)</span> Marked ❌ in guide (e.g., Candy in Cactus).</li>
+              <li class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">Random/Chain Reward</span> Extra Info drops; edit cooldown days as needed.</li>
+              <li class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-500/20 text-slate-300 border border-slate-500/30">Rare Chance (RNG)</span> Low chance in any field without a fixed cooldown.</li>
+            </ul>
+          </div>
+          <div class="space-y-2">
+            <h3 class="font-bold text-amber-300 uppercase text-xs tracking-wider">Extra Notes from V17 Guide</h3>
+            <ul class="list-disc pl-4 space-y-1.5 text-slate-300">
+              <li>Cooldowns for confirmed wax drops are <strong>36 days</strong> (credit to <span class="text-sky-300">lcfiredog#0359</span> for the cooldown discovery).</li>
+              <li>Some drops are guaranteed while others are high chance—if you don't get it on the first harvest, you may need to try again.</li>
+              <li><strong>Candy Planter in Cactus Field</strong> has been tested multiple times with no confirmed cooldown (you can still customize its timer to 36d via Edit if you prefer).</li>
+              <li><strong>Pesticide &amp; Red Clay</strong> may drop wax in additional fields beyond the ones listed, though those appear to be rare chance.</li>
+              <li><strong>Random/Chain Rewards</strong> in Extra Info can have their cooldowns customized individually using the Edit button.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="text-center text-xs text-slate-500 pb-4">
+      Bee Swarm Simulator Planter Special Drop Tracker • Data from David M#2727 (Reddit: u/David-Louie) V17 Guide
+    </footer>
+  </div>
+
+  <!-- Edit Date / Cooldown Modal -->
+  <div id="edit-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl bg-hive-surface border border-hive-border shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-hive-border flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-white">Edit Harvest &amp; Cooldown</h3>
+          <p id="edit-modal-subtitle" class="text-xs text-slate-400 mt-0.5"></p>
+        </div>
+        <button id="close-edit-modal" type="button" class="text-slate-400 hover:text-white p-1 cursor-pointer">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div>
+          <label for="edit-datetime" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+            Collected Date &amp; Time
+          </label>
+          <input id="edit-datetime" type="datetime-local"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-hive-bg border border-hive-border text-sm text-white focus:outline-none focus:border-amber-400" />
+          <div class="flex items-center gap-2 mt-2">
+            <button id="btn-set-now" type="button" class="text-xs text-amber-400 hover:text-amber-300 font-medium cursor-pointer">Set to Now</button>
+            <span class="text-slate-600">•</span>
+            <button id="btn-clear-harvest" type="button" class="text-xs text-rose-400 hover:text-rose-300 font-medium cursor-pointer">Clear Harvest (Uncheck)</button>
+          </div>
+        </div>
+
+        <div>
+          <label for="edit-cooldown-days" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+            Cooldown Duration (Days)
+          </label>
+          <input id="edit-cooldown-days" type="number" min="0" max="365" step="1"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-hive-bg border border-hive-border text-sm text-white focus:outline-none focus:border-amber-400" />
+          <div class="flex flex-wrap items-center gap-1.5 mt-2">
+            <button type="button" data-preset="0" class="preset-cd px-2.5 py-1 text-xs rounded-lg bg-hive-card hover:bg-slate-700 text-slate-300 border border-hive-border cursor-pointer">0d (RNG)</button>
+            <button type="button" data-preset="7" class="preset-cd px-2.5 py-1 text-xs rounded-lg bg-hive-card hover:bg-slate-700 text-slate-300 border border-hive-border cursor-pointer">7d</button>
+            <button type="button" data-preset="30" class="preset-cd px-2.5 py-1 text-xs rounded-lg bg-hive-card hover:bg-slate-700 text-slate-300 border border-hive-border cursor-pointer">30d</button>
+            <button type="button" data-preset="36" class="preset-cd px-2.5 py-1 text-xs rounded-lg bg-hive-card hover:bg-slate-700 text-slate-300 border border-hive-border cursor-pointer">36d (Guide)</button>
+            <button id="btn-reset-default-cd" type="button" class="px-2.5 py-1 text-xs rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 cursor-pointer">Default</button>
+          </div>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 bg-hive-bg/60 border-t border-hive-border flex justify-end gap-2">
+        <button id="cancel-edit-modal" type="button" class="px-4 py-2 text-xs sm:text-sm font-medium rounded-xl bg-hive-card hover:bg-slate-800 text-slate-300 border border-hive-border cursor-pointer">Cancel</button>
+        <button id="save-edit-modal" type="button" class="px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 cursor-pointer">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Backup / Restore Modal -->
+  <div id="backup-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-2xl bg-hive-surface border border-hive-border shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-hive-border flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Backup &amp; Restore Progress (JSON)</h3>
+        <button id="close-backup-modal" type="button" class="text-slate-400 hover:text-white p-1 cursor-pointer">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <p class="text-xs text-slate-400">Copy your JSON backup to save it or transfer between devices, or paste a backup below to restore.</p>
+        <textarea id="backup-json-area" rows="7" class="w-full p-3 rounded-xl bg-hive-bg border border-hive-border text-xs font-mono text-slate-200 focus:outline-none focus:border-sky-400"></textarea>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button id="btn-copy-backup" type="button" class="px-3.5 py-2 text-xs font-semibold rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/30 cursor-pointer">Copy JSON</button>
+          <div class="flex items-center gap-2">
+            <button id="btn-download-backup" type="button" class="px-3.5 py-2 text-xs font-semibold rounded-xl bg-hive-card hover:bg-slate-800 text-slate-200 border border-hive-border cursor-pointer">Download .json</button>
+            <button id="btn-import-backup" type="button" class="px-4 py-2 text-xs font-semibold rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 cursor-pointer">Import JSON</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset All Confirmation Modal -->
+  <div id="reset-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="w-full max-w-sm rounded-2xl bg-hive-surface border border-rose-500/40 shadow-2xl overflow-hidden">
+      <div class="p-5 space-y-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </div>
+        <h3 class="text-base font-bold text-white">Reset All Timers &amp; Logs?</h3>
+        <p class="text-xs text-slate-400">This will clear all checked harvests, custom cooldowns, and Turpentine logs. Your owned planter selection will be reset to all planters.</p>
+      </div>
+      <div class="px-5 py-3.5 bg-hive-bg/60 border-t border-hive-border flex justify-end gap-2">
+        <button id="cancel-reset-modal" type="button" class="px-4 py-2 text-xs font-medium rounded-xl bg-hive-card hover:bg-slate-800 text-slate-300 border border-hive-border cursor-pointer">Cancel</button>
+        <button id="confirm-reset-modal" type="button" class="px-4 py-2 text-xs font-semibold rounded-xl bg-rose-600 hover:bg-rose-500 text-white cursor-pointer">Yes, Reset Everything</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <div id="toast-inner" class="px-4 py-2.5 rounded-xl bg-hive-card border border-hive-border text-xs sm:text-sm font-medium text-white shadow-xl flex items-center gap-2">
+      <span id="toast-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      <span id="toast-msg">Saved!</span>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * DATA SOURCE: David M#2727 "Wax from Planters (V17)" Guide
+     * =========================================================================
+     */
+    const PLANTERS = [
+      { id: 'plastic', name: 'Plastic Planter', short: 'Plastic', color: '#facc15' },
+      { id: 'candy', name: 'Candy Planter', short: 'Candy', color: '#f472b6' },
+      { id: 'red_clay', name: 'Red Clay Planter', short: 'Red Clay', color: '#ef4444' },
+      { id: 'blue_clay', name: 'Blue Clay Planter', short: 'Blue Clay', color: '#3b82f6' },
+      { id: 'tacky', name: 'Tacky Planter', short: 'Tacky', color: '#fb923c' },
+      { id: 'pesticide', name: 'Pesticide Planter', short: 'Pesticide', color: '#4ade80' },
+      { id: 'petal', name: 'Petal Planter', short: 'Petal', color: '#fef08a' },
+      { id: 'heat_treated', name: 'Heat-Treated Planter', short: 'Heat-Treated', color: '#dc2626' },
+      { id: 'hydroponic', name: 'Hydroponic Planter', short: 'Hydroponic', color: '#38bdf8' },
+      { id: 'plenty', name: 'Planter of Plenty', short: 'Plenty (PoP)', color: '#eab308' }
+    ];
+
+    const DROP_ITEMS = [
+      // --- CAUSTIC WAX (11 cooldown entries + 1 rare chance) ---
+      { id: 'cw_plastic_rose', category: 'caustic', planter: 'plastic', field: 'Rose Field', reward: '1x Caustic Wax', defaultDays: 36, badge: 'confirmed' },
+      { id: 'cw_candy_mtop', category: 'caustic', planter: 'candy', field: 'Mountain Top Field', reward: '1x Caustic Wax', defaultDays: 36, badge: 'confirmed' },
+      { id: 'cw_tacky_bamboo', category: 'caustic', planter: 'tacky', field: 'Bamboo Field', reward: '1x Caustic Wax', defaultDays: 36, badge: 'confirmed' },
+      { id: 'cw_hydro_coco', category: 'caustic', planter: 'hydroponic', field: 'Coconut Field', reward: '1x Caustic Wax', defaultDays: 36, badge: 'confirmed' },
+      { id: 'cw_heat_coco', category: 'caustic', planter: 'heat_treated', field: 'Coconut Field', reward: '1x Caustic Wax', defaultDays: 36, badge: 'confirmed' },
+      { id: 'cw_petal_dand', category: 'caustic', planter: 'petal', field: 'Dandelion Field', reward: '1x Caustic Wax', defaultDays: 36, badge: 'confirmed' },
+      { id: 'cw_bclay_clover', category: 'caustic', planter: 'blue_clay', field: 'Clover Field', reward: '1x Caustic Wax', defaultDays: 36, badge: 'confirmed' },
+      { id: 'cw_rclay_clover', category: 'caustic', planter: 'red_clay', field: 'Clover Field', reward: '1x Caustic Wax', defaultDays: 36, badge: 'confirmed' },
+      { id: 'cw_pest_spider', category: 'caustic', planter: 'pesticide', field: 'Spider Field', reward: '1x Caustic Wax', defaultDays: 36, badge: 'likely' },
+      { id: 'cw_pest_bamboo', category: 'caustic', planter: 'pesticide', field: 'Bamboo Field', reward: '1x Caustic Wax', defaultDays: 36, badge: 'likely' },
+      { id: 'cw_pest_pine', category: 'caustic', planter: 'pesticide', field: 'Pineapple Patch', reward: '1x Caustic Wax', defaultDays: 36, badge: 'likely' },
+      { id: 'cw_pest_any', category: 'caustic', planter: 'pesticide', field: 'Any Field', reward: '1x Caustic Wax', defaultDays: 0, badge: 'rare', note: 'Rare chance in other fields; no fixed cooldown.' },
+
+      // --- SWIRLED WAX (12 confirmed cooldown entries + Candy/Cactus + 1 rare chance) ---
+      { id: 'sw_plastic_coco', category: 'swirled', planter: 'plastic', field: 'Coconut Field', reward: '1x Swirled Wax', defaultDays: 36, badge: 'confirmed' },
+      { id: 'sw_candy_cactus', category: 'swirled', planter: 'candy', field: 'Cactus Field', reward: '1x Swirled Wax', defaultDays: 0, badge: 'no_cd', note: 'Tested with no confirmed cooldown (customizable to 36d).' },
+      { id: 'sw_tacky_pump', category: 'swirled', planter: 'tacky', field: 'Pumpkin Patch', reward: '1x Swirled Wax', defaultDays: 36, badge: 'confirmed' },
+      { id: 'sw_pest_straw', category: 'swirled', planter: 'pesticide', field: 'Strawberry Field', reward: '1x Swirled Wax', defaultDays: 36, badge: 'confirmed' },
+      { id: 'sw_hydro_mush', category: 'swirled', planter: 'hydroponic', field: 'Mushroom Field', reward: '1x Swirled Wax', defaultDays: 36, badge: 'confirmed' },
+      { id: 'sw_heat_bflow', category: 'swirled', planter: 'heat_treated', field: 'Blue Flower Field', reward: '1x Swirled Wax', defaultDays: 36, badge: 'confirmed' },
+      { id: 'sw_petal_straw', category: 'swirled', planter: 'petal', field: 'Strawberry Field', reward: '1x Swirled Wax', defaultDays: 36, badge: 'confirmed' },
+      { id: 'sw_bclay_spider', category: 'swirled', planter: 'blue_clay', field: 'Spider Field', reward: '1x Swirled Wax', defaultDays: 36, badge: 'confirmed' },
+      { id: 'sw_plenty_any', category: 'swirled', planter: 'plenty', field: 'Any Field', reward: '5x Swirled Wax', defaultDays: 36, badge: 'confirmed' },
+      { id: 'sw_rclay_stump', category: 'swirled', planter: 'red_clay', field: 'Stump Field', reward: '1x Swirled Wax', defaultDays: 36, badge: 'likely' },
+      { id: 'sw_rclay_sunf', category: 'swirled', planter: 'red_clay', field: 'Sunflower Field', reward: '1x Swirled Wax', defaultDays: 36, badge: 'likely' },
+      { id: 'sw_rclay_pinetree', category: 'swirled', planter: 'red_clay', field: 'Pine Tree Forest', reward: '1x Swirled Wax', defaultDays: 36, badge: 'likely' },
+      { id: 'sw_rclay_bamboo', category: 'swirled', planter: 'red_clay', field: 'Bamboo Field', reward: '1x Swirled Wax', defaultDays: 36, badge: 'likely' },
+      { id: 'sw_rclay_any', category: 'swirled', planter: 'red_clay', field: 'Any Field', reward: '1x Swirled Wax', defaultDays: 0, badge: 'rare', note: 'Rare chance in other fields; no fixed cooldown.' },
+
+      // --- EXTRA INFO DROPS ---
+      { id: 'ex_plastic_smoothie', category: 'extra', planter: 'plastic', field: 'Any Field', reward: '1x Super Smoothie', defaultDays: 36, badge: 'chain', note: 'Guide: Random/Chain Reward (defaulted to 36d, editable).' },
+      { id: 'ex_rclay_red', category: 'extra', planter: 'red_clay', field: 'Red Field', reward: '10–20 Red Extracts', defaultDays: 0, badge: 'chain', note: 'Guide: Random/Chain Reward (editable).' },
+      { id: 'ex_bclay_blue', category: 'extra', planter: 'blue_clay', field: 'Blue Field', reward: '10–20 Blue Extracts', defaultDays: 0, badge: 'chain', note: 'Guide: Random/Chain Reward (editable).' },
+      { id: 'ex_bclay_micro', category: 'extra', planter: 'blue_clay', field: 'Spider Field', reward: '13–19 Micro-Converters', defaultDays: 0, badge: 'chain', note: 'Guide: Random/Chain Reward (editable).' },
+      { id: 'ex_heat_stinger', category: 'extra', planter: 'heat_treated', field: 'Cactus Field', reward: '10+ Stingers', defaultDays: 0, badge: 'chain', note: 'Guide: Random/Chain Reward (editable).' },
+      { id: 'ex_plenty_smoothies', category: 'extra', planter: 'plenty', field: 'Bamboo Field', reward: '10x Super Smoothies', defaultDays: 36, badge: 'confirmed' }
+    ];
+
+    const STORAGE_KEY = 'bss_planter_tracker_v17_state';
+
+    /**
+     * =========================================================================
+     * STATE MANAGEMENT
+     * =========================================================================
+     */
+    function getDefaultState() {
+      return {
+        records: {}, // { [itemId]: { collectedAt: number | null, customDays?: number } }
+        ownedPlanters: PLANTERS.map(p => p.id),
+        viewMode: 'drop', // 'drop' | 'planter'
+        statusFilter: 'all', // 'all' | 'ready' | 'cooldown'
+        turpentine: { count: 0, lastFound: null }
+      };
+    }
+
+    let state = loadState();
+    let searchQuery = '';
+    let editingItemId = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultState();
+        const parsed = JSON.parse(raw);
+        return {
+          ...getDefaultState(),
+          ...parsed,
+          records: parsed.records || {},
+          ownedPlanters: Array.isArray(parsed.ownedPlanters) ? parsed.ownedPlanters : PLANTERS.map(p => p.id),
+          turpentine: parsed.turpentine || { count: 0, lastFound: null }
+        };
+      } catch (e) {
+        console.error('Failed to load state:', e);
+        return getDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('Failed to save state:', e);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * HELPER FUNCTIONS (TIME, STATUS, BADGES, SVGs)
+     * =========================================================================
+     */
+    function getPlanterById(id) {
+      return PLANTERS.find(p => p.id === id) || { id, name: id, short: id, color: '#94a3b8' };
+    }
+
+    function getCooldownDays(item) {
+      const rec = state.records[item.id];
+      if (rec && typeof rec.customDays === 'number' && !isNaN(rec.customDays)) {
+        return Math.max(0, rec.customDays);
+      }
+      return item.defaultDays;
+    }
+
+    function getItemStatus(item, now = Date.now()) {
+      const rec = state.records[item.id];
+      const days = getCooldownDays(item);
+      if (!rec || !rec.collectedAt) {
+        return { state: 'unchecked', days, collectedAt: null, readyAt: null, remainingMs: 0, progress: 0 };
+      }
+      const cdMs = days * 24 * 60 * 60 * 1000;
+      const readyAt = rec.collectedAt + cdMs;
+      const remainingMs = readyAt - now;
+
+      if (days === 0) {
+        return { state: 'ready_no_cd', days, collectedAt: rec.collectedAt, readyAt: rec.collectedAt, remainingMs: 0, progress: 100 };
+      }
+      if (remainingMs <= 0) {
+        return { state: 'ready_expired', days, collectedAt: rec.collectedAt, readyAt, remainingMs: 0, progress: 100 };
+      }
+      const elapsed = now - rec.collectedAt;
+      const progress = Math.min(100, Math.max(0, (elapsed / cdMs) * 100));
+      return { state: 'cooldown', days, collectedAt: rec.collectedAt, readyAt, remainingMs, progress };
+    }
+
+    function formatDateTime(ts) {
+      if (!ts) return '';
+      return new Date(ts).toLocaleString(undefined, {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit'
+      });
+    }
+
+    function formatCountdown(ms) {
+      if (ms <= 0) return 'Ready now';
+      const totalSec = Math.floor(ms / 1000);
+      const d = Math.floor(totalSec / 86400);
+      const h = Math.floor((totalSec % 86400) / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      if (d > 0) return `${d}d ${h}h ${m}m left`;
+      if (h > 0) return `${h}h ${m}m ${s}s left`;
+      return `${m}m ${s}s left`;
+    }
+
+    function formatAgo(ts, now = Date.now()) {
+      const diffMs = Math.max(0, now - ts);
+      const days = Math.floor(diffMs / 86400000);
+      if (days >= 1) return `${days} day${days === 1 ? '' : 's'} ago`;
+      const hours = Math.floor(diffMs / 3600000);
+      if (hours >= 1) return `${hours} hr${hours === 1 ? '' : 's'} ago`;
+      const mins = Math.floor(diffMs / 60000);
+      return mins <= 1 ? 'just now' : `${mins} mins ago`;
+    }
+
+    function toDatetimeLocalValue(ts) {
+      const d = new Date(ts);
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function getCategorySVG(category) {
+      if (category === 'caustic') {
+        return `<svg class="w-5 h-5 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2c1.5 2.5 4 4.5 4 8a4 4 0 1 1-8 0c0-3.5 2.5-5.5 4-8z" fill="currentColor" fill-opacity="0.25"/>
+          <path d="M6 16h12l1 5H5l1-5z" fill="currentColor" fill-opacity="0.18"/>
+        </svg>`;
+      }
+      if (category === 'swirled') {
+        return `<svg class="w-5 h-5 text-amber-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3a6 6 0 0 1 6 6c0 3-2 4-2 7H8c0-3-2-4-2-7a6 6 0 0 1 6-6z" fill="currentColor" fill-opacity="0.22"/>
+          <path d="M9 11c1.5-1.5 4.5-1.5 6 0"/>
+          <path d="M8 16h8v4H8z" fill="currentColor" fill-opacity="0.2"/>
+        </svg>`;
+      }
+      return `<svg class="w-5 h-5 text-sky-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" fill="currentColor" fill-opacity="0.2"/>
+      </svg>`;
+    }
+
+    function getBadgeHTML(item, customDays) {
+      const isCustom = customDays !== item.defaultDays;
+      const customTag = isCustom ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/30">Custom: ${customDays}d</span>` : '';
+
+      const badges = {
+        confirmed: `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Confirmed 36d CD</span>`,
+        likely: `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-teal-500/15 text-teal-300 border border-teal-500/30">Likely Chance (36d)</span>`,
+        no_cd: `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">No Cooldown (Guide)</span>`,
+        chain: `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">Random/Chain Reward</span>`,
+        rare: `<span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-500/20 text-slate-300 border border-slate-500/30">Rare Chance (RNG)</span>`
+      };
+      return `${badges[item.badge] || ''} ${customTag}`;
+    }
+
+    function showToast(msg, color = 'emerald') {
+      const toast = document.getElementById('toast');
+      const dot = document.getElementById('toast-dot');
+      const txt = document.getElementById('toast-msg');
+      txt.textContent = msg;
+      dot.className = `w-2 h-2 rounded-full ${color === 'rose' ? 'bg-rose-400' : color === 'amber' ? 'bg-amber-400' : 'bg-emerald-400'}`;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 2400);
+    }
+
+    /**
+     * =========================================================================
+     * RENDERING
+     * =========================================================================
+     */
+    function renderPlanterFilterBar() {
+      const bar = document.getElementById('planter-filter-bar');
+      bar.innerHTML = PLANTERS.map(p => {
+        const active = state.ownedPlanters.includes(p.id);
+        return `
+          <button type="button" data-planter-toggle="${p.id}"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
+              active
+                ? 'bg-hive-card text-white border-amber-400/50 shadow-sm'
+                : 'bg-hive-bg/60 text-slate-500 border-hive-border/60 hover:text-slate-300'
+            }">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${p.color}; opacity: ${active ? 1 : 0.35}"></span>
+            ${p.short}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderControlStates() {
+      const btnDrop = document.getElementById('view-by-drop');
+      const btnPlanter = document.getElementById('view-by-planter');
+      if (state.viewMode === 'drop') {
+        btnDrop.className = 'px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-amber-500 text-slate-950 transition cursor-pointer';
+        btnPlanter.className = 'px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-400 hover:text-white transition cursor-pointer';
+      } else {
+        btnPlanter.className = 'px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-amber-500 text-slate-950 transition cursor-pointer';
+        btnDrop.className = 'px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-400 hover:text-white transition cursor-pointer';
+      }
+
+      document.querySelectorAll('.status-btn').forEach(btn => {
+        const isSelected = btn.dataset.status === state.statusFilter;
+        btn.className = `status-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition cursor-pointer ${
+          isSelected ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white'
+        }`;
+      });
+    }
+
+    function renderCard(item, now) {
+      const planter = getPlanterById(item.planter);
+      const info = getItemStatus(item, now);
+      const isChecked = info.state === 'cooldown' || info.state === 'ready_no_cd';
+      const isExpiredReady = info.state === 'ready_expired';
+
+      let borderClass = 'border-hive-border hover:border-slate-600';
+      if (isExpiredReady) borderClass = 'card-ready-expired border-emerald-400/80 bg-emerald-950/15';
+      else if (info.state === 'cooldown') borderClass = 'border-amber-500/35 bg-hive-card/90';
+
+      const categoryAccent = item.category === 'caustic'
+        ? 'text-emerald-300'
+        : item.category === 'swirled'
+          ? 'text-amber-300'
+          : 'text-sky-300';
+
+      // Status area HTML
+      let statusBlock = '';
+      if (info.state === 'unchecked') {
+        statusBlock = `
+          <div class="mt-3 pt-2.5 border-t border-hive-border/60 flex items-center justify-between text-xs">
+            <span class="text-emerald-400 font-medium flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Ready to collect
+            </span>
+            <span class="text-slate-500">${info.days > 0 ? `${info.days}d cooldown` : 'No fixed CD'}</span>
+          </div>
+        `;
+      } else if (info.state === 'ready_no_cd') {
+        statusBlock = `
+          <div class="mt-3 pt-2.5 border-t border-hive-border/60 space-y-1 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-emerald-400 font-semibold">Ready (No fixed CD)</span>
+              <span class="text-slate-400">Logged ${formatAgo(info.collectedAt, now)}</span>
+            </div>
+            <div class="text-[11px] text-slate-500">Collected: ${formatDateTime(info.collectedAt)}</div>
+          </div>
+        `;
+      } else if (info.state === 'ready_expired') {
+        statusBlock = `
+          <div class="mt-3 pt-2.5 border-t border-emerald-500/30 space-y-2 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-1.5 font-extrabold text-emerald-300 tracking-wide">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                READY TO COLLECT!
+              </span>
+              <button type="button" data-relog="${item.id}" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-[11px] transition cursor-pointer">
+                Collect Again
+              </button>
+            </div>
+            <div class="text-[11px] text-slate-400">Last collected: ${formatAgo(info.collectedAt, now)} (${formatDateTime(info.collectedAt)})</div>
+          </div>
+        `;
+      } else {
+        // On Cooldown
+        statusBlock = `
+          <div class="mt-3 pt-2.5 border-t border-hive-border/60 space-y-1.5 text-xs" data-live-card="${item.id}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono font-semibold text-amber-300" data-countdown="${item.id}">${formatCountdown(info.remainingMs)}</span>
+              <span class="text-[11px] text-slate-400">${Math.round(info.progress)}%</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-hive-bg overflow-hidden">
+              <div class="h-full rounded-full bg-gradient-to-r from-amber-500 to-emerald-400 transition-all duration-500" data-progress="${item.id}" style="width: ${info.progress.toFixed(1)}%"></div>
+            </div>
+            <div class="text-[11px] text-slate-300">
+              <span class="text-slate-500">Next collect:</span> <span class="font-medium text-white">${formatDateTime(info.readyAt)}</span>
+            </div>
+            <div class="text-[11px] text-slate-500">
+              Collected: ${formatDateTime(info.collectedAt)}
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <article class="rounded-2xl bg-hive-card border ${borderClass} p-4 flex flex-col justify-between transition shadow-sm">
+          <div>
+            <!-- Top Row: Checkbox + Title + Edit -->
+            <div class="flex items-start justify-between gap-2.5">
+              <label class="flex items-start gap-3 cursor-pointer flex-1 min-w-0">
+                <input type="checkbox" data-check="${item.id}" ${isChecked ? 'checked' : ''}
+                  class="mt-0.5 w-5 h-5 rounded-md border-slate-600 bg-hive-bg text-amber-500 focus:ring-amber-400/50 focus:ring-offset-0 cursor-pointer shrink-0 accent-amber-400" />
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${planter.color}"></span>
+                    <span class="font-bold text-sm text-white truncate">${planter.name}</span>
+                  </div>
+                  <div class="text-xs text-slate-300 mt-0.5 flex items-center gap-1.5">
+                    <span class="text-slate-500">Field:</span>
+                    <span class="font-semibold text-slate-100">${item.field}</span>
+                  </div>
+                </div>
+              </label>
+
+              <button type="button" data-edit="${item.id}" title="Edit date or cooldown"
+                class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-700/70 transition cursor-pointer shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+                </svg>
+              </button>
+            </div>
+
+            <!-- Reward & Badges -->
+            <div class="mt-3 flex flex-wrap items-center gap-1.5">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold bg-hive-bg border border-hive-border ${categoryAccent}">
+                ${item.reward}
+              </span>
+              ${getBadgeHTML(item, info.days)}
+            </div>
+
+            ${item.note ? `<p class="text-[11px] text-slate-400 mt-2 leading-relaxed">${item.note}</p>` : ''}
+          </div>
+
+          ${statusBlock}
+        </article>
+      `;
+    }
+
+    function renderChecklist() {
+      const container = document.getElementById('checklist-container');
+      const now = Date.now();
+      const q = searchQuery.trim().toLowerCase();
+
+      // Filter items
+      const filtered = DROP_ITEMS.filter(item => {
+        if (!state.ownedPlanters.includes(item.planter)) return false;
+
+        const info = getItemStatus(item, now);
+        if (state.statusFilter === 'ready' && info.state === 'cooldown') return false;
+        if (state.statusFilter === 'cooldown' && info.state !== 'cooldown') return false;
+
+        if (q) {
+          const planter = getPlanterById(item.planter);
+          const hay = `${planter.name} ${item.field} ${item.reward} ${item.category} ${item.note || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="rounded-2xl bg-hive-surface border border-hive-border p-10 text-center">
+            <p class="text-slate-300 font-semibold">No planter drops match your current filters.</p>
+            <p class="text-xs text-slate-500 mt-1">Try enabling more Owned Planters or clearing your search/status filter.</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.viewMode === 'drop') {
+        const sections = [
+          {
+            key: 'caustic',
+            title: 'Caustic Wax Drops',
+            subtitle: '11 cooldown entries + 1 rare chance',
+            accent: 'text-emerald-400',
+            border: 'border-emerald-500/30'
+          },
+          {
+            key: 'swirled',
+            title: 'Swirled Wax Drops',
+            subtitle: '12 confirmed cooldowns + Candy/Cactus + 1 rare chance',
+            accent: 'text-amber-300',
+            border: 'border-amber-500/30'
+          },
+          {
+            key: 'extra',
+            title: 'Extra Info Drops',
+            subtitle: 'Super Smoothies, Extracts, Micro-Converters & Stingers',
+            accent: 'text-sky-400',
+            border: 'border-sky-500/30'
+          }
+        ];
+
+        container.innerHTML = sections.map(sec => {
+          const items = filtered.filter(i => i.category === sec.key);
+          if (items.length === 0) return '';
+          return `
+            <section class="space-y-3.5">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b ${sec.border}">
+                <div class="flex items-center gap-2.5">
+                  ${getCategorySVG(sec.key)}
+                  <h2 class="text-base sm:text-lg font-extrabold ${sec.accent}">${sec.title}</h2>
+                  <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-hive-card text-slate-300 border border-hive-border">${items.length}</span>
+                </div>
+                <span class="text-xs text-slate-400">${sec.subtitle}</span>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                ${items.map(item => renderCard(item, now)).join('')}
+              </div>
+            </section>
+          `;
+        }).join('');
+      } else {
+        // Group by Planter
+        container.innerHTML = PLANTERS.map(p => {
+          const items = filtered.filter(i => i.planter === p.id);
+          if (items.length === 0) return '';
+          return `
+            <section class="space-y-3.5">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-hive-border">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-3.5 h-3.5 rounded-full shadow-sm" style="background-color: ${p.color}"></span>
+                  <h2 class="text-base sm:text-lg font-extrabold text-white">${p.name}</h2>
+                  <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-hive-card text-slate-300 border border-hive-border">${items.length} drop${items.length === 1 ? '' : 's'}</span>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                ${items.map(item => renderCard(item, now)).join('')}
+              </div>
+            </section>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderStatsAndTurpentine() {
+      const now = Date.now();
+      let readyCount = 0;
+      let cooldownCount = 0;
+      let soonest = null;
+
+      DROP_ITEMS.forEach(item => {
+        if (!state.ownedPlanters.includes(item.planter)) return;
+        const info = getItemStatus(item, now);
+        if (info.state === 'cooldown') {
+          cooldownCount++;
+          if (!soonest || info.remainingMs < soonest.remainingMs) {
+            soonest = { item, remainingMs: info.remainingMs, readyAt: info.readyAt };
+          }
+        } else {
+          readyCount++;
+        }
+      });
+
+      document.getElementById('stat-ready-count').textContent = readyCount;
+      document.getElementById('stat-cooldown-count').textContent = cooldownCount;
+
+      const nextLabel = document.getElementById('stat-next-label');
+      const nextTimer = document.getElementById('stat-next-timer');
+      if (soonest) {
+        const p = getPlanterById(soonest.item.planter);
+        nextLabel.textContent = `${p.short} • ${soonest.item.field}`;
+        nextTimer.textContent = `${formatCountdown(soonest.remainingMs)} (${formatDateTime(soonest.readyAt)})`;
+      } else {
+        nextLabel.textContent = 'No active cooldowns';
+        nextTimer.textContent = 'Check off a planter to track';
+      }
+
+      // Turpentine section
+      document.getElementById('turpentine-count').textContent = state.turpentine.count || 0;
+      const turpLast = document.getElementById('turpentine-last-found');
+      if (state.turpentine.lastFound) {
+        turpLast.textContent = `Last Turpentine logged: ${formatDateTime(state.turpentine.lastFound)} (${formatAgo(state.turpentine.lastFound, now)})`;
+      } else {
+        turpLast.textContent = 'No Turpentine drops logged yet.';
+      }
+    }
+
+    function fullRender() {
+      renderControlStates();
+      renderPlanterFilterBar();
+      renderStatsAndTurpentine();
+      renderChecklist();
+    }
+
+    /**
+     * =========================================================================
+     * LIVE TICKING LOOP (1 second interval)
+     * =========================================================================
+     */
+    function tickLiveTimers() {
+      const now = Date.now();
+      let needsFullRerender = false;
+
+      DROP_ITEMS.forEach(item => {
+        const cdEl = document.querySelector(`[data-countdown="${item.id}"]`);
+        if (!cdEl) return;
+        const info = getItemStatus(item, now);
+        if (info.state !== 'cooldown') {
+          needsFullRerender = true;
+          return;
+        }
+        cdEl.textContent = formatCountdown(info.remainingMs);
+        const progEl = document.querySelector(`[data-progress="${item.id}"]`);
+        if (progEl) progEl.style.width = `${info.progress.toFixed(1)}%`;
+      });
+
+      if (needsFullRerender) {
+        fullRender();
+      } else {
+        renderStatsAndTurpentine();
+      }
+    }
+
+    /**
+     * =========================================================================
+     * EVENT LISTENERS
+     * =========================================================================
+     */
+    // View mode toggles
+    document.getElementById('view-by-drop').addEventListener('click', () => {
+      state.viewMode = 'drop';
+      saveState();
+      fullRender();
+    });
+    document.getElementById('view-by-planter').addEventListener('click', () => {
+      state.viewMode = 'planter';
+      saveState();
+      fullRender();
+    });
+
+    // Status filter
+    document.querySelectorAll('.status-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.statusFilter = btn.dataset.status;
+        saveState();
+        fullRender();
+      });
+    });
+
+    // Search
+    const searchInput = document.getElementById('search-input');
+    const clearSearchBtn = document.getElementById('clear-search');
+    searchInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      clearSearchBtn.classList.toggle('hidden', !searchQuery);
+      renderChecklist();
+    });
+    clearSearchBtn.addEventListener('click', () => {
+      searchQuery = '';
+      searchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      renderChecklist();
+    });
+
+    // Owned planters filter bar
+    document.getElementById('planter-filter-bar').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-planter-toggle]');
+      if (!btn) return;
+      const id = btn.dataset.planterToggle;
+      if (state.ownedPlanters.includes(id)) {
+        state.ownedPlanters = state.ownedPlanters.filter(p => p !== id);
+      } else {
+        state.ownedPlanters.push(id);
+      }
+      saveState();
+      fullRender();
+    });
+
+    document.getElementById('select-all-planters').addEventListener('click', () => {
+      state.ownedPlanters = PLANTERS.map(p => p.id);
+      saveState();
+      fullRender();
+    });
+
+    document.getElementById('deselect-all-planters').addEventListener('click', () => {
+      state.ownedPlanters = [];
+      saveState();
+      fullRender();
+    });
+
+    // Delegated Checklist Actions (Check, Relog, Edit)
+    document.getElementById('checklist-container').addEventListener('change', (e) => {
+      const cb = e.target.closest('input[data-check]');
+      if (!cb) return;
+      const id = cb.dataset.check;
+      const existing = state.records[id] || {};
+      if (cb.checked) {
+        state.records[id] = { ...existing, collectedAt: Date.now() };
+        showToast('Harvest logged! Cooldown started.');
+      } else {
+        state.records[id] = { ...existing, collectedAt: null };
+        showToast('Harvest cleared.', 'amber');
+      }
+      saveState();
+      fullRender();
+    });
+
+    document.getElementById('checklist-container').addEventListener('click', (e) => {
+      const relogBtn = e.target.closest('[data-relog]');
+      if (relogBtn) {
+        const id = relogBtn.dataset.relog;
+        const existing = state.records[id] || {};
+        state.records[id] = { ...existing, collectedAt: Date.now() };
+        saveState();
+        fullRender();
+        showToast('New harvest logged! Timer restarted.');
+        return;
+      }
+
+      const editBtn = e.target.closest('[data-edit]');
+      if (editBtn) {
+        openEditModal(editBtn.dataset.edit);
+      }
+    });
+
+    // Turpentine Log
+    document.getElementById('btn-log-turpentine').addEventListener('click', () => {
+      state.turpentine.count = (state.turpentine.count || 0) + 1;
+      state.turpentine.lastFound = Date.now();
+      saveState();
+      renderStatsAndTurpentine();
+      showToast('Turpentine drop logged! Congrats!');
+    });
+
+    document.getElementById('btn-undo-turpentine').addEventListener('click', () => {
+      if ((state.turpentine.count || 0) > 0) {
+        state.turpentine.count -= 1;
+        if (state.turpentine.count === 0) state.turpentine.lastFound = null;
+        saveState();
+        renderStatsAndTurpentine();
+        showToast('Turpentine count decreased.', 'amber');
+      }
+    });
+
+    // Collapsible Notes
+    document.getElementById('toggle-notes').addEventListener('click', () => {
+      const content = document.getElementById('notes-content');
+      const chev = document.getElementById('notes-chevron');
+      content.classList.toggle('hidden');
+      chev.classList.toggle('rotate-180');
+    });
+
+    // Edit Modal Logic
+    const editModal = document.getElementById('edit-modal');
+    const editDatetime = document.getElementById('edit-datetime');
+    const editCooldownDays = document.getElementById('edit-cooldown-days');
+
+    function openEditModal(itemId) {
+      editingItemId = itemId;
+      const item = DROP_ITEMS.find(i => i.id === itemId);
+      if (!item) return;
+      const planter = getPlanterById(item.planter);
+      const rec = state.records[itemId] || {};
+
+      document.getElementById('edit-modal-subtitle').textContent = `${planter.name} • ${item.field} (${item.reward})`;
+      editDatetime.value = rec.collectedAt ? toDatetimeLocalValue(rec.collectedAt) : '';
+      editCooldownDays.value = getCooldownDays(item);
+      editModal.classList.remove('hidden');
+    }
+
+    function closeEditModal() {
+      editModal.classList.add('hidden');
+      editingItemId = null;
+    }
+
+    document.getElementById('close-edit-modal').addEventListener('click', closeEditModal);
+    document.getElementById('cancel-edit-modal').addEventListener('click', closeEditModal);
+
+    document.getElementById('btn-set-now').addEventListener('click', () => {
+      editDatetime.value = toDatetimeLocalValue(Date.now());
+    });
+
+    document.getElementById('btn-clear-harvest').addEventListener('click', () => {
+      editDatetime.value = '';
+    });
+
+    document.querySelectorAll('.preset-cd').forEach(btn => {
+      btn.addEventListener('click', () => {
+        editCooldownDays.value = btn.dataset.preset;
+      });
+    });
+
+    document.getElementById('btn-reset-default-cd').addEventListener('click', () => {
+      const item = DROP_ITEMS.find(i => i.id === editingItemId);
+      if (item) editCooldownDays.value = item.defaultDays;
+    });
+
+    document.getElementById('save-edit-modal').addEventListener('click', () => {
+      if (!editingItemId) return;
+      const item = DROP_ITEMS.find(i => i.id === editingItemId);
+      const parsedDays = parseInt(editCooldownDays.value, 10);
+      const safeDays = isNaN(parsedDays) ? item.defaultDays : Math.max(0, parsedDays);
+
+      let collectedAt = null;
+      if (editDatetime.value) {
+        const ts = new Date(editDatetime.value).getTime();
+        if (!isNaN(ts)) collectedAt = ts;
+      }
+
+      state.records[editingItemId] = {
+        collectedAt,
+        customDays: safeDays === item.defaultDays ? undefined : safeDays
+      };
+      saveState();
+      closeEditModal();
+      fullRender();
+      showToast('Updated harvest & cooldown!');
+    });
+
+    // Backup / Restore Modal Logic
+    const backupModal = document.getElementById('backup-modal');
+    const backupArea = document.getElementById('backup-json-area');
+
+    document.getElementById('btn-export-import').addEventListener('click', () => {
+      backupArea.value = JSON.stringify(state, null, 2);
+      backupModal.classList.remove('hidden');
+    });
+
+    document.getElementById('close-backup-modal').addEventListener('click', () => {
+      backupModal.classList.add('hidden');
+    });
+
+    document.getElementById('btn-copy-backup').addEventListener('click', () => {
+      backupArea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Backup JSON copied to clipboard!');
+      } catch (e) {
+        showToast('Could not copy automatically.', 'rose');
+      }
+    });
+
+    document.getElementById('btn-download-backup').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `bss-planter-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup file downloaded!');
+    });
+
+    document.getElementById('btn-import-backup').addEventListener('click', () => {
+      try {
+        const parsed = JSON.parse(backupArea.value);
+        if (!parsed || typeof parsed !== 'object') throw new Error('Invalid JSON');
+        state = {
+          ...getDefaultState(),
+          ...parsed,
+          records: parsed.records || {},
+          ownedPlanters: Array.isArray(parsed.ownedPlanters) ? parsed.ownedPlanters : PLANTERS.map(p => p.id),
+          turpentine: parsed.turpentine || { count: 0, lastFound: null }
+        };
+        saveState();
+        backupModal.classList.add('hidden');
+        fullRender();
+        showToast('Backup imported successfully!');
+      } catch (e) {
+        showToast('Invalid JSON format. Please check your backup.', 'rose');
+      }
+    });
+
+    // Reset All Modal Logic
+    const resetModal = document.getElementById('reset-modal');
+    document.getElementById('btn-reset-all').addEventListener('click', () => {
+      resetModal.classList.remove('hidden');
+    });
+    document.getElementById('cancel-reset-modal').addEventListener('click', () => {
+      resetModal.classList.add('hidden');
+    });
+    document.getElementById('confirm-reset-modal').addEventListener('click', () => {
+      state = getDefaultState();
+      saveState();
+      resetModal.classList.add('hidden');
+      fullRender();
+      showToast('All timers and logs reset.', 'amber');
+    });
+
+    // Close modals on backdrop click
+    [editModal, backupModal, resetModal].forEach(modal => {
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) modal.classList.add('hidden');
+      });
+    });
+
+    // Initialize App
+    fullRender();
+    setInterval(tickLiveTimers, 1000);
+  </script>
+</body>
+</html>
