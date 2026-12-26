@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BSS Planter Special Drop Checklist & Cooldown Tracker</title>
+  <title>BSS Planter Special Drop Checklist & Usage Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -93,14 +93,14 @@
         <div>
           <div class="flex flex-wrap items-center gap-2">
             <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
-              BSS Planter Special Drop Tracker
+              BSS Planter Special Drop &amp; Usage Tracker
             </h1>
             <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
               V17 Guide
             </span>
           </div>
           <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
-            Cooldown checklist based on <span class="text-slate-200 font-medium">David M#2727</span>'s "Wax from Planters" guide. Auto-saves locally.
+            Cooldown checklist based on <span class="text-slate-200 font-medium">David M#2727</span>'s "Wax from Planters" guide + Field Degradation tracker.
           </p>
         </div>
       </div>
@@ -123,7 +123,7 @@
     </header>
 
     <!-- Top Dashboard Stats -->
-    <section class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
       <!-- Ready to Collect -->
       <div class="rounded-2xl bg-hive-surface border border-hive-border p-4 flex items-center justify-between shadow-sm">
         <div>
@@ -148,6 +148,20 @@
         <div class="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
           <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Active Degraded Fields -->
+      <div class="rounded-2xl bg-hive-surface border border-hive-border p-4 flex items-center justify-between shadow-sm">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Degraded Fields</p>
+          <p id="stat-degraded-count" class="text-2xl sm:text-3xl font-extrabold text-orange-400 mt-1">0</p>
+          <p class="text-xs text-slate-500 mt-0.5">Active degradation timers</p>
+        </div>
+        <div class="w-11 h-11 rounded-xl bg-orange-500/15 border border-orange-500/30 flex items-center justify-center text-orange-400">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
           </svg>
         </div>
       </div>
@@ -304,8 +318,90 @@
       </div>
     </section>
 
+    <!-- NEW SECTION: Planter Usage & Field Degradation -->
+    <section id="planter-usage-section" class="rounded-2xl bg-hive-surface border border-hive-border p-5 space-y-5 shadow-lg">
+      <!-- Section Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-hive-border/80">
+        <div class="flex items-start sm:items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-orange-500/15 border border-orange-500/30 flex items-center justify-center text-orange-400 shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-lg font-extrabold text-white">Planter Usage &amp; Field Degradation</h2>
+            <p class="text-xs text-slate-400">Track field degradation timers (max 48h stack) and see recommended fast-growth next fields.</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-clear-expired-usage" type="button" class="px-3 py-2 text-xs font-semibold rounded-xl bg-hive-card hover:bg-slate-800 text-slate-300 border border-hive-border transition cursor-pointer">
+            Clear Expired
+          </button>
+          <button id="btn-toggle-add-usage" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-bold rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md shadow-amber-500/20 transition cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Add Planter Usage
+          </button>
+        </div>
+      </div>
+
+      <!-- Inline Collapsible Add Planter Usage Panel -->
+      <div id="add-usage-panel" class="hidden rounded-2xl bg-hive-bg/90 border border-amber-500/35 p-4 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <!-- Planter Select -->
+          <div>
+            <label for="usage-planter-select" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Planter Used</label>
+            <select id="usage-planter-select" class="w-full px-3 py-2.5 rounded-xl bg-hive-surface border border-hive-border text-sm text-white focus:outline-none focus:border-amber-400 cursor-pointer">
+              <!-- Populated dynamically -->
+            </select>
+          </div>
+
+          <!-- Field Select -->
+          <div>
+            <label for="usage-field-select" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Harvested Field</label>
+            <select id="usage-field-select" class="w-full px-3 py-2.5 rounded-xl bg-hive-surface border border-hive-border text-sm text-white focus:outline-none focus:border-amber-400 cursor-pointer">
+              <!-- Populated dynamically -->
+            </select>
+          </div>
+
+          <!-- Harvest Growth % -->
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Harvest Growth %</label>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button type="button" data-growth-pct="25" class="growth-pct-btn py-2 text-xs font-semibold rounded-xl bg-hive-surface text-slate-300 border border-hive-border hover:border-amber-400/50 transition cursor-pointer">25%</button>
+              <button type="button" data-growth-pct="50" class="growth-pct-btn py-2 text-xs font-semibold rounded-xl bg-hive-surface text-slate-300 border border-hive-border hover:border-amber-400/50 transition cursor-pointer">50%</button>
+              <button type="button" data-growth-pct="75" class="growth-pct-btn py-2 text-xs font-semibold rounded-xl bg-hive-surface text-slate-300 border border-hive-border hover:border-amber-400/50 transition cursor-pointer">75%</button>
+              <button type="button" data-growth-pct="100" class="growth-pct-btn py-2 text-xs font-semibold rounded-xl bg-amber-500 text-slate-950 border border-amber-400 transition cursor-pointer">100%</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-hive-border/60">
+          <div id="usage-math-preview" class="text-xs text-slate-300">
+            <!-- Populated dynamically -->
+          </div>
+          <div class="flex items-center gap-2 self-end sm:self-auto">
+            <button id="btn-cancel-add-usage" type="button" class="px-3.5 py-2 text-xs font-medium rounded-xl bg-hive-card hover:bg-slate-800 text-slate-300 border border-hive-border cursor-pointer">Cancel</button>
+            <button id="btn-apply-usage" type="button" class="px-5 py-2 text-xs sm:text-sm font-bold rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-md shadow-emerald-500/20 transition cursor-pointer">Apply</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compact Degraded Fields Map Bar -->
+      <div id="degraded-fields-bar" class="rounded-xl bg-hive-bg/70 border border-hive-border/80 px-4 py-3 flex flex-wrap items-center gap-2 text-xs">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Active Planter Usage Boxes -->
+      <div id="usage-cards-container" class="space-y-3">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
     <footer class="text-center text-xs text-slate-500 pb-4">
-      Bee Swarm Simulator Planter Special Drop Tracker • Data from David M#2727 (Reddit: u/David-Louie) V17 Guide
+      Bee Swarm Simulator Planter Special Drop &amp; Usage Tracker • Data from David M#2727 (Reddit: u/David-Louie) V17 Guide
     </footer>
   </div>
 
@@ -424,6 +520,34 @@
       { id: 'plenty', name: 'Planter of Plenty', short: 'Plenty (PoP)', color: '#eab308' }
     ];
 
+    // All 17 BSS Fields for Planter Usage & Degradation
+    const ALL_FIELDS = [
+      'Sunflower Field', 'Dandelion Field', 'Mushroom Field', 'Blue Flower Field',
+      'Clover Field', 'Spider Field', 'Strawberry Field', 'Bamboo Field',
+      'Pineapple Patch', 'Stump Field', 'Cactus Field', 'Pumpkin Patch',
+      'Pine Tree Forest', 'Rose Field', 'Mountain Top Field', 'Coconut Field', 'Pepper Patch'
+    ];
+
+    // All 14 Planters with natural growth hours, signature colors, and fast-growth fields
+    const USAGE_PLANTERS = [
+      { id: 'plastic', name: 'Plastic Planter', color: '#FACC15', growthHours: 2, speedBonus: null, fastFields: [] },
+      { id: 'candy', name: 'Candy Planter', color: '#F472B6', growthHours: 4, speedBonus: '+25%', fastFields: ['Strawberry Field', 'Pineapple Patch', 'Coconut Field'] },
+      { id: 'red_clay', name: 'Red Clay Planter', color: '#EF4444', growthHours: 6, speedBonus: '+25%', fastFields: ['Mushroom Field', 'Strawberry Field', 'Rose Field', 'Pepper Patch'] },
+      { id: 'blue_clay', name: 'Blue Clay Planter', color: '#3B82F6', growthHours: 6, speedBonus: '+25%', fastFields: ['Blue Flower Field', 'Bamboo Field', 'Pine Tree Forest', 'Stump Field'] },
+      { id: 'tacky', name: 'Tacky Planter', color: '#F59E0B', growthHours: 8, speedBonus: '+25%', fastFields: ['Sunflower Field', 'Dandelion Field', 'Mushroom Field', 'Blue Flower Field', 'Clover Field'] },
+      { id: 'pesticide', name: 'Pesticide Planter', color: '#22C55E', growthHours: 10, speedBonus: '+30%', fastFields: ['Bamboo Field', 'Spider Field', 'Strawberry Field'] },
+      { id: 'heat_treated', name: 'Heat-Treated Planter', color: '#EA580C', growthHours: 12, speedBonus: '+50%', fastFields: ['Mushroom Field', 'Strawberry Field', 'Rose Field', 'Pepper Patch'] },
+      { id: 'hydroponic', name: 'Hydroponic Planter', color: '#06B6D4', growthHours: 12, speedBonus: '+50%', fastFields: ['Blue Flower Field', 'Bamboo Field', 'Pine Tree Forest', 'Stump Field'] },
+      { id: 'petal', name: 'Petal Planter', color: '#F9A8D4', growthHours: 14, speedBonus: '+50%', fastFields: ['Dandelion Field', 'Sunflower Field', 'Spider Field', 'Pineapple Patch', 'Pumpkin Patch', 'Coconut Field'] },
+      { id: 'plenty', name: 'Planter of Plenty', color: '#EAB308', growthHours: 16, speedBonus: '+50%', fastFields: ['Pepper Patch', 'Stump Field', 'Coconut Field', 'Mountain Top Field'] },
+      { id: 'paper', name: 'Paper Planter', color: '#CBD5E1', growthHours: 1, speedBonus: null, fastFields: [] },
+      { id: 'ticket', name: 'Ticket Planter', color: '#FDE047', growthHours: 2, speedBonus: null, fastFields: [] },
+      { id: 'sticker', name: 'Sticker Planter', color: '#A855F7', growthHours: 3, speedBonus: null, fastFields: [] },
+      { id: 'festive', name: 'Festive Planter', color: '#DC2626', growthHours: 4, speedBonus: null, fastFields: [] }
+    ];
+
+    const MAX_DEGRADATION_MS = 48 * 60 * 60 * 1000; // 48 hours cap per BSS Wiki
+
     const DROP_ITEMS = [
       // --- CAUSTIC WAX (11 cooldown entries + 1 rare chance) ---
       { id: 'cw_plastic_rose', category: 'caustic', planter: 'plastic', field: 'Rose Field', reward: '1x Caustic Wax', defaultDays: 36, badge: 'confirmed' },
@@ -477,13 +601,15 @@
         ownedPlanters: PLANTERS.map(p => p.id),
         viewMode: 'drop', // 'drop' | 'planter'
         statusFilter: 'all', // 'all' | 'ready' | 'cooldown'
-        turpentine: { count: 0, lastFound: null }
+        turpentine: { count: 0, lastFound: null },
+        usageTimers: [] // [{ id, planterId, field, startedAt, endsAt, totalMs }]
       };
     }
 
     let state = loadState();
     let searchQuery = '';
     let editingItemId = null;
+    let selectedGrowthPct = 100;
 
     function loadState() {
       try {
@@ -495,7 +621,8 @@
           ...parsed,
           records: parsed.records || {},
           ownedPlanters: Array.isArray(parsed.ownedPlanters) ? parsed.ownedPlanters : PLANTERS.map(p => p.id),
-          turpentine: parsed.turpentine || { count: 0, lastFound: null }
+          turpentine: parsed.turpentine || { count: 0, lastFound: null },
+          usageTimers: Array.isArray(parsed.usageTimers) ? parsed.usageTimers : []
         };
       } catch (e) {
         console.error('Failed to load state:', e);
@@ -932,6 +1059,245 @@
       } else {
         turpLast.textContent = 'No Turpentine drops logged yet.';
       }
+
+      // Active Degraded Fields stat
+      const degradedMap = getActiveDegradedFieldsMap(now);
+      const degEl = document.getElementById('stat-degraded-count');
+      if (degEl) degEl.textContent = Object.keys(degradedMap).length;
+    }
+
+    /**
+     * =========================================================================
+     * PLANTER USAGE & FIELD DEGRADATION LOGIC
+     * =========================================================================
+     */
+    function getUsagePlanterById(id) {
+      return USAGE_PLANTERS.find(p => p.id === id) || USAGE_PLANTERS[0];
+    }
+
+    function getActiveDegradedFieldsMap(now = Date.now()) {
+      const map = {};
+      (state.usageTimers || []).forEach(t => {
+        if (t.endsAt > now) {
+          if (!map[t.field] || t.endsAt > map[t.field]) {
+            map[t.field] = t.endsAt;
+          }
+        }
+      });
+      return map;
+    }
+
+    function formatShortTime(ts) {
+      return new Date(ts).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    }
+
+    function formatDegradationCountdown(ms) {
+      if (ms <= 0) return '00:00:00';
+      const totalSec = Math.floor(ms / 1000);
+      const d = Math.floor(totalSec / 86400);
+      const h = Math.floor((totalSec % 86400) / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      const pad = n => String(n).padStart(2, '0');
+      if (d > 0) return `${d}d ${pad(h)}h ${pad(m)}m ${pad(s)}s`;
+      return `${pad(h)}:${pad(m)}:${pad(s)}`;
+    }
+
+    function populateUsageSelects() {
+      const pSel = document.getElementById('usage-planter-select');
+      const fSel = document.getElementById('usage-field-select');
+      if (!pSel || !fSel) return;
+
+      pSel.innerHTML = USAGE_PLANTERS.map(p =>
+        `<option value="${p.id}">${p.name} (${p.growthHours}h growth${p.speedBonus ? `, ${p.speedBonus} fast` : ''})</option>`
+      ).join('');
+
+      fSel.innerHTML = ALL_FIELDS.map(f =>
+        `<option value="${f}">${f}</option>`
+      ).join('');
+
+      updateUsageMathPreview();
+    }
+
+    function updateUsageMathPreview() {
+      const pSel = document.getElementById('usage-planter-select');
+      const fSel = document.getElementById('usage-field-select');
+      const preview = document.getElementById('usage-math-preview');
+      if (!pSel || !fSel || !preview) return;
+
+      const planter = getUsagePlanterById(pSel.value);
+      const field = fSel.value;
+      const addedHours = (planter.growthHours * (selectedGrowthPct / 100)) + 1;
+      const now = Date.now();
+      const degradedMap = getActiveDegradedFieldsMap(now);
+      const existingEndsAt = degradedMap[field];
+
+      if (existingEndsAt && existingEndsAt > now) {
+        const remHours = (existingEndsAt - now) / 3600000;
+        const stacked = Math.min(48, remHours + addedHours);
+        preview.innerHTML = `Adds <strong class="text-amber-300">+${addedHours.toFixed(1)}h</strong> to <strong class="text-white">${field}</strong> (stacks with ${remHours.toFixed(1)}h left → <strong class="text-orange-300">${stacked.toFixed(1)}h total</strong>, max 48h).`;
+      } else {
+        preview.innerHTML = `Degradation added: <strong class="text-amber-300">${addedHours.toFixed(1)} hours</strong> (${planter.growthHours}h × ${selectedGrowthPct}% + 1h base).`;
+      }
+    }
+
+    function renderUsageSection() {
+      const bar = document.getElementById('degraded-fields-bar');
+      const container = document.getElementById('usage-cards-container');
+      if (!bar || !container) return;
+
+      const now = Date.now();
+      const degradedMap = getActiveDegradedFieldsMap(now);
+      const degradedEntries = Object.entries(degradedMap).sort((a, b) => a[1] - b[1]);
+
+      // Render Degraded Fields Map Bar
+      if (degradedEntries.length === 0) {
+        bar.innerHTML = `
+          <span class="font-semibold text-slate-400 uppercase tracking-wider text-[11px]">Degraded Fields:</span>
+          <span class="text-emerald-400 font-medium">All 17 fields are clear!</span>
+        `;
+      } else {
+        bar.innerHTML = `
+          <span class="font-semibold text-slate-400 uppercase tracking-wider text-[11px] mr-1">Degraded (${degradedEntries.length}/17):</span>
+          ${degradedEntries.map(([field, endsAt]) => `
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-950/60 text-amber-200 border border-amber-500/40 font-medium">
+              <span class="w-1.5 h-1.5 rounded-full bg-orange-400"></span>
+              ${field.replace(' Field', '').replace(' Patch', '').replace(' Forest', '')}
+              <span class="font-mono text-[11px] text-amber-300/90" data-bar-cd="${field}">${formatDegradationCountdown(endsAt - now)}</span>
+            </span>
+          `).join('')}
+        `;
+      }
+
+      // Render Planter Usage Boxes
+      const timers = state.usageTimers || [];
+      if (timers.length === 0) {
+        container.innerHTML = `
+          <div class="rounded-2xl bg-hive-bg/50 border border-dashed border-hive-border p-8 text-center">
+            <p class="text-sm font-semibold text-slate-300">No active planter usage timers yet.</p>
+            <p class="text-xs text-slate-500 mt-1">Click <span class="text-amber-400 font-semibold">+ Add Planter Usage</span> above whenever you harvest a planter to track field degradation and get fast-growth next field recommendations.</p>
+          </div>
+        `;
+        return;
+      }
+
+      // Sort: active timers first (soonest ending first), then recovered
+      const sorted = [...timers].sort((a, b) => {
+        const aActive = a.endsAt > now;
+        const bActive = b.endsAt > now;
+        if (aActive && !bActive) return -1;
+        if (!aActive && bActive) return 1;
+        return a.endsAt - b.endsAt;
+      });
+
+      container.innerHTML = sorted.map(t => {
+        const planter = getUsagePlanterById(t.planterId);
+        const remainingMs = Math.max(0, t.endsAt - now);
+        const isDegrading = remainingMs > 0;
+        const progress = isDegrading
+          ? Math.min(100, Math.max(0, ((t.totalMs - remainingMs) / t.totalMs) * 100))
+          : 100;
+
+        // Recommended Next Field(s) logic
+        let recHTML = '';
+        if (planter.fastFields.length === 0) {
+          const clearCount = ALL_FIELDS.length - Object.keys(degradedMap).length;
+          recHTML = `
+            <div class="text-xs text-slate-300">
+              <span class="text-slate-400">Any Clear Field</span>
+              <span class="ml-1.5 px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[11px] font-semibold">${clearCount}/17 clear</span>
+            </div>
+          `;
+        } else {
+          const availableFast = planter.fastFields.filter(f => !degradedMap[f]);
+          if (availableFast.length > 0) {
+            recHTML = `
+              <div class="flex flex-wrap gap-1.5">
+                ${availableFast.map(f => `
+                  <button type="button" data-quick-rotate-planter="${planter.id}" data-quick-rotate-field="${f}"
+                    title="Click to log ${planter.name} in ${f}"
+                    class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 text-xs font-semibold transition cursor-pointer">
+                    ${f.replace(' Field', '').replace(' Patch', '').replace(' Forest', '')}
+                  </button>
+                `).join('')}
+              </div>
+            `;
+          } else {
+            // All fast fields are degraded — find soonest clear
+            let soonestField = planter.fastFields[0];
+            let soonestEnds = degradedMap[soonestField] || now;
+            planter.fastFields.forEach(f => {
+              if (degradedMap[f] && degradedMap[f] < soonestEnds) {
+                soonestField = f;
+                soonestEnds = degradedMap[f];
+              }
+            });
+            recHTML = `
+              <div class="text-xs text-amber-300 font-medium">
+                All fast fields degraded — soonest clear: <strong class="text-white">${soonestField}</strong> in <span class="font-mono">${formatDegradationCountdown(soonestEnds - now)}</span>
+              </div>
+            `;
+          }
+        }
+
+        return `
+          <div class="rounded-2xl bg-hive-card border-2 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition shadow-md relative overflow-hidden"
+            style="border-color: ${planter.color}; background-image: linear-gradient(90deg, ${planter.color}18 0%, transparent 32%);">
+            
+            <!-- Left Side: Planter Name, Field & Status -->
+            <div class="flex items-start sm:items-center gap-3.5 lg:w-5/12 min-w-0">
+              <div class="w-3.5 h-12 rounded-full shrink-0" style="background-color: ${planter.color}; box-shadow: 0 0 12px ${planter.color}80;"></div>
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="text-base font-extrabold truncate" style="color: ${planter.color}">${planter.name}</h3>
+                  ${isDegrading
+                    ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-950/80 text-amber-300 border border-amber-500/40">Degrading</span>`
+                    : `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">Recovered / Clear</span>`
+                  }
+                </div>
+                <p class="text-xs sm:text-sm text-slate-300 mt-0.5">
+                  Used in: <span class="font-bold text-white">${t.field}</span>
+                </p>
+              </div>
+            </div>
+
+            <!-- Right Side: Recommended Next Field + Degradation Timer -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 lg:w-7/12 lg:border-l lg:border-hive-border/70 lg:pl-5">
+              <!-- Recommended Next Field(s) -->
+              <div class="space-y-1.5 flex-1 min-w-0">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  Recommended Next Field ${planter.speedBonus ? `<span class="text-emerald-400">(${planter.speedBonus} Speed)</span>` : ''}
+                </div>
+                ${recHTML}
+              </div>
+
+              <!-- Time till degradation ended + Remove -->
+              <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0 min-w-[190px]">
+                <div class="text-left sm:text-right flex-1">
+                  <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Degradation Ends</div>
+                  ${isDegrading ? `
+                    <div class="text-sm sm:text-base font-mono font-extrabold text-amber-300" data-usage-cd="${t.id}">${formatDegradationCountdown(remainingMs)}</div>
+                    <div class="text-[11px] text-slate-400">Clears at ${formatShortTime(t.endsAt)}</div>
+                    <div class="w-full sm:w-36 h-1.5 rounded-full bg-hive-bg overflow-hidden mt-1.5 ml-auto">
+                      <div class="h-full rounded-full transition-all duration-500" data-usage-prog="${t.id}" style="width: ${progress.toFixed(1)}%; background-color: ${planter.color};"></div>
+                    </div>
+                  ` : `
+                    <div class="text-sm font-extrabold text-emerald-400">Field Clear!</div>
+                    <div class="text-[11px] text-slate-500">Cleared ${formatAgo(t.endsAt, now)}</div>
+                  `}
+                </div>
+
+                <button type="button" data-remove-usage="${t.id}" title="Remove timer"
+                  class="p-2 rounded-xl text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition cursor-pointer shrink-0">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     function fullRender() {
@@ -939,6 +1305,7 @@
       renderPlanterFilterBar();
       renderStatsAndTurpentine();
       renderChecklist();
+      renderUsageSection();
     }
 
     /**
@@ -949,6 +1316,7 @@
     function tickLiveTimers() {
       const now = Date.now();
       let needsFullRerender = false;
+      let needsUsageRerender = false;
 
       DROP_ITEMS.forEach(item => {
         const cdEl = document.querySelector(`[data-countdown="${item.id}"]`);
@@ -963,9 +1331,34 @@
         if (progEl) progEl.style.width = `${info.progress.toFixed(1)}%`;
       });
 
+      // Tick Planter Usage & Degradation timers
+      (state.usageTimers || []).forEach(t => {
+        const cdEl = document.querySelector(`[data-usage-cd="${t.id}"]`);
+        if (!cdEl) return;
+        const remainingMs = t.endsAt - now;
+        if (remainingMs <= 0) {
+          needsUsageRerender = true;
+          return;
+        }
+        cdEl.textContent = formatDegradationCountdown(remainingMs);
+        const progEl = document.querySelector(`[data-usage-prog="${t.id}"]`);
+        if (progEl) {
+          const prog = Math.min(100, Math.max(0, ((t.totalMs - remainingMs) / t.totalMs) * 100));
+          progEl.style.width = `${prog.toFixed(1)}%`;
+        }
+      });
+
+      // Tick Degraded Fields Map Bar badges
+      const degradedMap = getActiveDegradedFieldsMap(now);
+      Object.entries(degradedMap).forEach(([field, endsAt]) => {
+        const barCd = document.querySelector(`[data-bar-cd="${field}"]`);
+        if (barCd) barCd.textContent = formatDegradationCountdown(Math.max(0, endsAt - now));
+      });
+
       if (needsFullRerender) {
         fullRender();
       } else {
+        if (needsUsageRerender) renderUsageSection();
         renderStatsAndTurpentine();
       }
     }
@@ -1209,7 +1602,8 @@
           ...parsed,
           records: parsed.records || {},
           ownedPlanters: Array.isArray(parsed.ownedPlanters) ? parsed.ownedPlanters : PLANTERS.map(p => p.id),
-          turpentine: parsed.turpentine || { count: 0, lastFound: null }
+          turpentine: parsed.turpentine || { count: 0, lastFound: null },
+          usageTimers: Array.isArray(parsed.usageTimers) ? parsed.usageTimers : []
         };
         saveState();
         backupModal.classList.add('hidden');
@@ -1217,6 +1611,110 @@
         showToast('Backup imported successfully!');
       } catch (e) {
         showToast('Invalid JSON format. Please check your backup.', 'rose');
+      }
+    });
+
+    // Planter Usage & Degradation Event Listeners
+    const addUsagePanel = document.getElementById('add-usage-panel');
+    document.getElementById('btn-toggle-add-usage').addEventListener('click', () => {
+      addUsagePanel.classList.toggle('hidden');
+      if (!addUsagePanel.classList.contains('hidden')) updateUsageMathPreview();
+    });
+
+    document.getElementById('btn-cancel-add-usage').addEventListener('click', () => {
+      addUsagePanel.classList.add('hidden');
+    });
+
+    document.getElementById('usage-planter-select').addEventListener('change', updateUsageMathPreview);
+    document.getElementById('usage-field-select').addEventListener('change', updateUsageMathPreview);
+
+    document.querySelectorAll('.growth-pct-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedGrowthPct = parseInt(btn.dataset.growthPct, 10) || 100;
+        document.querySelectorAll('.growth-pct-btn').forEach(b => {
+          const active = parseInt(b.dataset.growthPct, 10) === selectedGrowthPct;
+          b.className = `growth-pct-btn py-2 text-xs font-semibold rounded-xl border transition cursor-pointer ${
+            active
+              ? 'bg-amber-500 text-slate-950 border-amber-400'
+              : 'bg-hive-surface text-slate-300 border-hive-border hover:border-amber-400/50'
+          }`;
+        });
+        updateUsageMathPreview();
+      });
+    });
+
+    document.getElementById('btn-apply-usage').addEventListener('click', () => {
+      const planterId = document.getElementById('usage-planter-select').value;
+      const field = document.getElementById('usage-field-select').value;
+      const planter = getUsagePlanterById(planterId);
+      const now = Date.now();
+      const addedMs = ((planter.growthHours * (selectedGrowthPct / 100)) + 1) * 3600000;
+
+      // Check if this field already has an active degradation timer to stack (capped at 48h)
+      const existingIdx = state.usageTimers.findIndex(t => t.field === field && t.endsAt > now);
+      if (existingIdx !== -1) {
+        const existing = state.usageTimers[existingIdx];
+        const remainingMs = existing.endsAt - now;
+        const newTotalMs = Math.min(MAX_DEGRADATION_MS, remainingMs + addedMs);
+        state.usageTimers[existingIdx] = {
+          ...existing,
+          planterId,
+          startedAt: now,
+          endsAt: now + newTotalMs,
+          totalMs: newTotalMs
+        };
+        showToast(`Stacked degradation on ${field} (capped at 48h).`, 'amber');
+      } else {
+        const totalMs = Math.min(MAX_DEGRADATION_MS, addedMs);
+        state.usageTimers.unshift({
+          id: `usage_${now}_${Math.random().toString(36).slice(2, 7)}`,
+          planterId,
+          field,
+          startedAt: now,
+          endsAt: now + totalMs,
+          totalMs
+        });
+        showToast(`${planter.name} logged in ${field}!`);
+      }
+
+      saveState();
+      addUsagePanel.classList.add('hidden');
+      renderStatsAndTurpentine();
+      renderUsageSection();
+    });
+
+    document.getElementById('btn-clear-expired-usage').addEventListener('click', () => {
+      const now = Date.now();
+      const before = state.usageTimers.length;
+      state.usageTimers = state.usageTimers.filter(t => t.endsAt > now);
+      if (state.usageTimers.length !== before) {
+        saveState();
+        renderUsageSection();
+        showToast('Cleared recovered field timers.', 'amber');
+      } else {
+        showToast('No expired timers to clear.', 'amber');
+      }
+    });
+
+    document.getElementById('usage-cards-container').addEventListener('click', (e) => {
+      const removeBtn = e.target.closest('[data-remove-usage]');
+      if (removeBtn) {
+        const id = removeBtn.dataset.removeUsage;
+        state.usageTimers = state.usageTimers.filter(t => t.id !== id);
+        saveState();
+        renderStatsAndTurpentine();
+        renderUsageSection();
+        showToast('Planter usage timer removed.', 'amber');
+        return;
+      }
+
+      const quickBtn = e.target.closest('[data-quick-rotate-field]');
+      if (quickBtn) {
+        document.getElementById('usage-planter-select').value = quickBtn.dataset.quickRotatePlanter;
+        document.getElementById('usage-field-select').value = quickBtn.dataset.quickRotateField;
+        addUsagePanel.classList.remove('hidden');
+        updateUsageMathPreview();
+        addUsagePanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
     });
 
@@ -1244,6 +1742,7 @@
     });
 
     // Initialize App
+    populateUsageSelects();
     fullRender();
     setInterval(tickLiveTimers, 1000);
   </script>
